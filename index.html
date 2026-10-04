@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combat Cats</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#f1eff7;
+  --panel:#ffffff;
+  --ink:#231f33;
+  --muted:#6a6480;
+  --line:#d3cfe2;
+  --a:#dc4b32;
+  --b:#2473d6;
+  --accent:#e0a800;
+  --floor:#faf9fd;
+  --hex:#cfcadf;
+  --box:#b08453;
+  --water:#6ec3e8;
+  --nip:#5fbf6a;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --page:#17141f;
+    --panel:#221e2e;
+    --ink:#efecf7;
+    --muted:#a59fba;
+    --line:#3a3450;
+    --a:#ff7058;
+    --b:#62a4ff;
+    --accent:#ffc933;
+    --floor:#1c1826;
+    --hex:#3d3752;
+    --box:#8a6740;
+    --water:#3f8fb5;
+    --nip:#3f9a4c;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#17141f;
+  --panel:#221e2e;
+  --ink:#efecf7;
+  --muted:#a59fba;
+  --line:#3a3450;
+  --a:#ff7058;
+  --b:#62a4ff;
+  --accent:#ffc933;
+  --floor:#1c1826;
+  --hex:#3d3752;
+  --box:#8a6740;
+  --water:#3f8fb5;
+  --nip:#3f9a4c;
+}
+*,*::before,*::after{box-sizing:inherit;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4;}
+main{max-width:980px;margin:0 auto;padding:16px 12px 32px;}
+h1{font-family:"Fredoka",system-ui,sans-serif;font-weight:700;font-size:clamp(2rem,8vw,3.2rem);line-height:1;margin:0 0 2px;}
+h1 span{color:var(--a);}
+h2{font-family:"Fredoka",system-ui,sans-serif;font-weight:700;font-size:1.15rem;margin:0 0 6px;}
+.sub{margin:0 0 14px;color:var(--muted);}
+.muted{color:var(--muted);}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:7px 10px;}
+button{cursor:pointer;font-weight:600;}
+button:hover{border-color:var(--ink);}
+button:disabled{opacity:.4;cursor:default;}
+button.go{background:var(--ink);color:var(--page);border-color:var(--ink);}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;}
+.row label,.f label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:720px){.teams{grid-template-columns:1fr;}}
+.team h2.a{color:var(--a);}
+.team h2.b{color:var(--b);}
+.build{border-top:2px solid var(--line);padding-top:10px;margin-top:10px;}
+.build .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.build .arm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;}
+.build input[type=number]{width:100%;}
+.build input[type=text],.build select{width:100%;}
+.tot{font-size:.85rem;font-weight:600;}
+.tot.bad{color:var(--a);}
+
+.play{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;align-items:start;}
+@media (max-width:820px){.play{grid-template-columns:minmax(0,1fr);}}
+#board{display:block;width:100%;aspect-ratio:1.28;background:var(--floor);border:2px solid var(--line);border-radius:12px;}
+.side .card{border-left:6px solid var(--line);padding-left:10px;}
+.side .card.a{border-left-color:var(--a);}
+.side .card.b{border-left-color:var(--b);}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;font-size:.85rem;margin:6px 0;}
+.stat span{display:flex;justify-content:space-between;}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.acts button{padding:8px 6px;font-size:.85rem;}
+.acts .wide{grid-column:1/-1;text-align:left;}
+.acts small{font-weight:400;color:var(--muted);}
+#log{font-size:.85rem;margin:0;padding:0;list-style:none;max-height:9.5em;overflow-y:auto;}
+#log li{padding:2px 0;color:var(--muted);}
+#log li:last-child{color:var(--ink);}
+.roster{font-size:.85rem;}
+.roster div{display:flex;justify-content:space-between;gap:8px;padding:2px 0;}
+.roster .ko{text-decoration:line-through;color:var(--muted);}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;}
+.dot.a{background:var(--a);}
+.dot.b{background:var(--b);}
+details{margin-top:8px;font-size:.92rem;}
+summary{cursor:pointer;font-weight:600;}
+table{border-collapse:collapse;width:100%;font-size:.82rem;margin-top:6px;}
+th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line);}
+.tw{overflow-x:auto;}
+</style>
+</head>
+<body>
+<main>
+  <h1>Combat <span>Cats</span></h1>
+  <p class="sub">Armour your cat, bolt weapons to it, and settle things in the living room.</p>
+  <div id="setup"></div>
+  <div id="game" hidden>
+    <div class="play">
+      <canvas id="board" aria-label="Hex arena"></canvas>
+      <div class="side">
+        <div class="panel" id="active"></div>
+        <div class="panel roster" id="roster"></div>
+      </div>
+    </div>
+    <div class="panel"><ul id="log" aria-live="polite"></ul></div>
+  </div>
+  <details class="panel">
+    <summary>How to play</summary>
+    <p>Each side fields one to three cats on a hex arena. Cats take turns. On your turn you spend movement points: 1 to step forward, 2 to back up, 1 to turn one hex side. Nimble breeds get free turns first. You may fire each weapon once at any point in your move, then end your turn. Knock out every enemy cat to win.</p>
+    <p>Every weapon is bolted to one side of the cat: front, right, rear or left. It can only fire at targets on that side. Armour is separate for each side too. A hit wears down the armour on the side it lands on, and anything left over goes through to the cat's Grit. When Grit runs out the cat retires for a nap. Getting behind an enemy is the whole game.</p>
+    <p>To hit, the game rolls two dice against a target number of 7. Distance and a fast-moving target make it harder; an accurate weapon makes it easier. Buttons show the percentage.</p>
+    <p>Pounce: step forward at least once and then step into an enemy. A longer run-up hits more easily and harder. A pounced cat is shoved back, slammed if there is no room, and may be bowled over unless it lands on its feet.</p>
+    <p>Boxes block movement and shots. Puddles stop a cat dead and hurt its pride. Litter stops a cat and stings its paws. Catnip leaves a cat too happy to fire for the rest of that turn.</p>
+    <div class="tw" id="ref"></div>
+  </details>
+</main>
+
+<script>
+// ================= Data =================
+const COLS = 13, ROWS = 9, BUDGET = 75;
+const SIDES = ["Front", "Right", "Rear", "Left"];
+const DIRS = [[0,-1],[1,-1],[1,0],[0,1],[-1,1],[-1,0]];
+// mp movement points, ft free turns, cap weapon weight, grit body, agi lands on feet on d6 <= agi, wt pounce weight
+const BREEDS = {
+  Siamese:      { mp: 7, ft: 2, cap: 10, grit: 14, agi: 5, wt: 1, cost: 20, bonus: 0, note: "Fastest, lightest." },
+  Bengal:       { mp: 6, ft: 2, cap: 12, grit: 16, agi: 5, wt: 2, cost: 24, bonus: 0, note: "Quick and nimble." },
+  Sphynx:       { mp: 6, ft: 1, cap: 11, grit: 14, agi: 4, wt: 1, cost: 16, bonus: 0, note: "Cheap and quick." },
+  Tabby:        { mp: 5, ft: 1, cap: 14, grit: 18, agi: 4, wt: 2, cost: 22, bonus: 0, note: "Good at everything." },
+  Persian:      { mp: 4, ft: 1, cap: 16, grit: 20, agi: 3, wt: 3, cost: 26, bonus: 2, note: "Slow; +2 armour on every side." },
+  "Maine Coon": { mp: 4, ft: 1, cap: 20, grit: 24, agi: 3, wt: 4, cost: 30, bonus: 0, note: "Huge. Carries the most." }
+};
+// dice d (count), sides s, plus p; r range; acc to-hit bonus
+const WEAPONS = {
+  "Claw Rakes":        { cost: 6,  wt: 2, d: 2, s: 6, p: 0, r: 1, acc: 2,  note: "Melee." },
+  "Hairball Launcher": { cost: 8,  wt: 3, d: 1, s: 6, p: 2, r: 6, acc: 0,  note: "Dependable." },
+  "Furball Gatling":   { cost: 10, wt: 4, d: 1, s: 6, p: 0, r: 5, acc: -1, shots: 2, note: "Two shots a turn." },
+  "Laser Pointer":     { cost: 7,  wt: 1, d: 1, s: 3, p: 0, r: 9, acc: 1,  fx: "distract", note: "Distracts: target loses 2 movement and aims worse next turn." },
+  "Tuna Torpedo":      { cost: 14, wt: 5, d: 3, s: 6, p: 0, r: 7, acc: -1, cd: 1, note: "Heavy. Fires every other turn." },
+  "Hiss Flamer":       { cost: 9,  wt: 3, d: 1, s: 6, p: 3, r: 2, acc: 2,  fx: "singe", note: "Short range. Singes for 1 more next turn." },
+  "Yarn Bola":         { cost: 5,  wt: 2, d: 0, s: 0, p: 0, r: 4, acc: 0,  fx: "tangle", note: "No damage. Target loses 3 movement next turn." },
+  "Purr Cannon":       { cost: 12, wt: 4, d: 1, s: 6, p: 0, r: 3, acc: 0,  cd: 1, blast: true, note: "Hits every cat on that side within range, friend or foe." },
+  "Catnip Bomb":       { cost: 6,  wt: 2, drop: "catnip", uses: 3, note: "Drops catnip beside you. Three uses." },
+  "Litter Scatter":    { cost: 6,  wt: 2, drop: "litter", uses: 3, note: "Drops litter beside you. Three uses." }
+};
+// armour order: front, right, rear, left. mounts in the same order.
+const PRESETS = {
+  Brawler:     { breed: "Maine Coon", armour: [8,4,3,4], mounts: ["Claw Rakes","Purr Cannon","Litter Scatter",null] },
+  Sniper:      { breed: "Siamese",    armour: [6,4,3,4], mounts: ["Tuna Torpedo","Laser Pointer","Yarn Bola","Laser Pointer"] },
+  Skirmisher:  { breed: "Bengal",     armour: [5,4,3,4], mounts: ["Furball Gatling","Hairball Launcher","Catnip Bomb","Hairball Launcher"] },
+  Tank:        { breed: "Persian",    armour: [8,6,5,6], mounts: ["Tuna Torpedo","Hairball Launcher",null,null] },
+  Trickster:   { breed: "Sphynx",     armour: [5,4,4,4], mounts: ["Hairball Launcher","Hiss Flamer","Litter Scatter","Laser Pointer"] },
+  "All-rounder": { breed: "Tabby",    armour: [6,5,4,5], mounts: ["Hairball Launcher","Claw Rakes","Catnip Bomb","Claw Rakes"] }
+};
+const CAT_NAMES = ["Biscuit","Mittens","Sergeant Fluff","Pickle","Toast","Nacho","Beans","Duchess","Gizmo","Waffles","Pepper","Mochi","Dumpling","Banjo"];
+
+const designCost = d => BREEDS[d.breed].cost + d.armour.reduce((a, b) => a + b, 0) + d.mounts.reduce((a, w) => a + (w ? WEAPONS[w].cost : 0), 0);
+const designWeight = d => d.mounts.reduce((a, w) => a + (w ? WEAPONS[w].wt : 0), 0);
+const designOk = d => designCost(d) <= BUDGET && designWeight(d) <= BREEDS[d.breed].cap && d.armour.every(a => a >= 0 && a <= 12);
+
+// ================= Hex maths =================
+const rnd = n => Math.floor(Math.random() * n);
+const d6 = () => 1 + rnd(6);
+const key = (q, r) => q + "," + r;
+const inBounds = (q, r) => { const row = r + Math.floor(q / 2); return q >= 0 && q < COLS && row >= 0 && row < ROWS; };
+const hexDist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
+const centre = (q, r) => [1.5 * q, Math.sqrt(3) * (r + q / 2)];
+const wrapDeg = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a; };
+// Bearing of b from a, relative to facing f, in degrees. Positive is to the right.
+function relBearing(a, f, b) {
+  const [ax, ay] = centre(a.q, a.r), [bx, by] = centre(b.q, b.r);
+  return wrapDeg(Math.atan2(by - ay, bx - ax) * 180 / Math.PI - (-90 + 60 * f));
+}
+function inArc(mount, rel) {
+  if (mount === 0) return Math.abs(rel) <= 60.5;
+  if (mount === 2) return Math.abs(rel) >= 119.5;
+  return mount === 1 ? rel >= 29.5 && rel <= 150.5 : rel <= -29.5 && rel >= -150.5;
+}
+// Which side of the target a shot from "from" lands on.
+function sideHit(target, from) {
+  const rel = relBearing(target, target.f, from);
+  return Math.abs(rel) < 60 ? 0 : Math.abs(rel) > 120 ? 2 : rel > 0 ? 1 : 3;
+}
+function hexRound(x, y) {
+  const q = x / 1.5, r = y / Math.sqrt(3) - q / 2, s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s);
+  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
+  return [rq, rr];
+}
+
+// ================= Game state =================
+let S = null;
+const log = t => { S.log.push(t); if (S.log.length > 60) S.log.shift(); };
+const catAt = (q, r) => S.cats.find(c => !c.ko && c.q === q && c.r === r);
+const blockedHex = (q, r) => !inBounds(q, r) || S.terrain[key(q, r)] === "box";
+const current = () => S.cats[S.order[S.turn]];
+const enemiesOf = c => S.cats.filter(x => !x.ko && x.side !== c.side);
+
+function los(a, b) {
+  const [ax, ay] = centre(a.q, a.r), [bx, by] = centre(b.q, b.r), n = hexDist(a, b) * 6;
+  for (let i = 1; i < n; i++) {
+    const [q, r] = hexRound(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+    if (S.terrain[key(q, r)] === "box") return false;
+  }
+  return true;
+}
+
+function makeCat(design, side, name) {
+  const b = BREEDS[design.breed];
+  return {
+    name, side, breed: design.breed,
+    armour: design.armour.map(a => a + b.bonus), armour0: design.armour.map(a => a + b.bonus),
+    grit: b.grit, q: 0, r: 0, f: 0, ko: false,
+    weapons: design.mounts.map((w, m) => w ? { w, mount: m, cd: 0, uses: WEAPONS[w].uses || 0, dead: false, fired: false } : null).filter(Boolean),
+    mp: 0, ft: 0, runup: 0, pounced: false, moved: 0, movedLast: 0, st: {}
+  };
+}
+
+function newMatch(teamA, teamB) {
+  S = { cats: [], terrain: {}, fx: {}, order: [], turn: 0, round: 1, log: [], over: null };
+  // Terrain: mirrored so neither side is favoured.
+  const place = (type, n) => {
+    for (let i = 0, tries = 0; i < n && tries < 200; tries++) {
+      const col = 3 + rnd(4), row = rnd(ROWS);
+      const q1 = col, r1 = row - Math.floor(col / 2), mc = COLS - 1 - col, mr = ROWS - 1 - row;
+      const q2 = mc, r2 = mr - Math.floor(mc / 2);
+      if (S.terrain[key(q1, r1)] || S.terrain[key(q2, r2)]) continue;
+      S.terrain[key(q1, r1)] = type; S.terrain[key(q2, r2)] = type; i++;
+    }
+  };
+  place("box", 4); place("puddle", 2);
+  if (Math.random() < 0.6) S.terrain[key(6, 4 - 3)] = "box";
+  const seat = (team, side) => team.forEach((d, i) => {
+    const c = makeCat(d.design, side, d.name);
+    const col = side === 0 ? 0 : COLS - 1;
+    const row = Math.floor((i + 1) * ROWS / (team.length + 1));
+    c.q = col; c.r = clampRow(row) - Math.floor(col / 2); c.f = side === 0 ? 2 : 5;
+    S.cats.push(c);
+  });
+  seat(teamA, 0); seat(teamB, 1);
+  const n = Math.max(teamA.length, teamB.length);
+  for (let i = 0; i < n; i++) { if (i < teamA.length) S.order.push(i); if (i < teamB.length) S.order.push(teamA.length + i); }
+  log("The cats eye each other across the rug.");
+  startTurn();
+}
+const clampRow = r => Math.max(0, Math.min(ROWS - 1, r));
+
+function startTurn() {
+  const c = current(), b = BREEDS[c.breed];
+  c.mp = b.mp; c.ft = b.ft; c.runup = 0; c.pounced = false;
+  c.movedLast = c.moved; c.moved = 0;
+  c.aimBad = !!c.st.distract;
+  if (c.st.tangle) { c.mp -= 3; log(c.name + " is tangled in yarn."); }
+  if (c.st.distract) { c.mp -= 2; log(c.name + " is still looking for the red dot."); }
+  if (c.st.bowled) { c.mp = Math.floor(c.mp / 2); log(c.name + " scrambles upright."); }
+  c.noPounce = !!c.st.bowled;
+  c.mp = Math.max(0, c.mp);
+  c.bliss = false;
+  if (c.st.singe) { log(c.name + " is still smouldering."); bodyDamage(c, 1); }
+  c.st = {};
+  for (const w of c.weapons) { w.fired = false; if (w.cd > 0) w.cd--; }
+  if (!c.ko && S.fx[key(c.q, c.r)] && S.fx[key(c.q, c.r)].type === "catnip") { c.bliss = true; log(c.name + " is rolling in catnip."); }
+  if (c.ko) endTurn();
+}
+
+function checkOver() {
+  if (S.over != null) return true;
+  const alive = [0, 1].map(s => S.cats.some(c => c.side === s && !c.ko));
+  if (alive[0] && alive[1]) return false;
+  S.over = alive[0] ? 0 : alive[1] ? 1 : 2;
+  log(S.over === 2 ? "Everyone is asleep. A draw." : "Side " + (S.over ? "Blue" : "Red") + " owns the living room.");
+  return true;
+}
+
+function endTurn() {
+  if (checkOver()) return;
+  for (let i = 0; i < S.order.length; i++) {
+    S.turn++;
+    if (S.turn >= S.order.length) {
+      S.turn = 0; S.round++;
+      for (const k in S.fx) if (S.fx[k].type === "catnip" && --S.fx[k].ttl <= 0) delete S.fx[k];
+      if (S.round > 40) {
+        const g = [0, 1].map(s => S.cats.filter(c => c.side === s && !c.ko).reduce((a, c) => a + c.grit, 0));
+        S.over = g[0] === g[1] ? 2 : g[0] > g[1] ? 0 : 1;
+        log("Dinner is served. " + (S.over === 2 ? "A draw." : "Side " + (S.over ? "Blue" : "Red") + " wins on Grit."));
+        return;
+      }
+    }
+    if (!current().ko) { startTurn(); return; }
+  }
+}
+
+function bodyDamage(c, n) {
+  if (c.ko) return;
+  c.grit -= n;
+  if (c.grit <= 0) { c.grit = 0; c.ko = true; log(c.name + " has had enough and retires for a nap."); checkOver(); }
+}
+function damage(target, n, side, from) {
+  const stop = Math.min(target.armour[side], n);
+  target.armour[side] -= stop;
+  const through = n - stop;
+  log(target.name + " takes " + n + " on the " + SIDES[side].toLowerCase() + (through ? ": " + through + " gets through." : ", all stopped by armour."));
+  if (through > 0) {
+    bodyDamage(target, through);
+    const live = target.weapons.filter(w => !w.dead);
+    if (!target.ko && live.length && Math.random() < 0.2) { const w = live[rnd(live.length)]; w.dead = true; log(target.name + "'s " + w.w + " is knocked off."); }
+  }
+}
+
+// Chance on two dice of rolling tn or more; 2 always misses, 12 always hits.
+function chance(tn) { tn = Math.max(3, Math.min(12, tn)); let n = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b >= tn) n++; return n / 36; }
+const roll2 = tn => { const r = d6() + d6(); return r !== 2 && (r === 12 || r >= Math.max(3, tn)); };
+
+function fireTN(c, w, t) {
+  return 7 - WEAPONS[w.w].acc + Math.floor(hexDist(c, t) / 3) + (t.movedLast >= 4 || t.moved >= 4 ? 1 : 0) + (c.aimBad ? 1 : 0);
+}
+const ready = (c, w) => !w.dead && !w.fired && w.cd === 0 && !c.bliss;
+function canTarget(c, w, t) {
+  const W = WEAPONS[w.w];
+  if (W.drop || t.ko || t === c) return false;
+  const d = hexDist(c, t);
+  return d >= 1 && d <= W.r && inArc(w.mount, relBearing(c, c.f, t)) && los(c, t);
+}
+function fire(c, wi, ti) {
+  const w = c.weapons[wi], W = WEAPONS[w.w];
+  if (S.over != null || !w || !ready(c, w) || W.drop) return false;
+  if (W.blast) {
+    const hit = S.cats.filter(t => canTarget(c, w, t));
+    if (!hit.length) return false;
+    log(c.name + " lets rip with the Purr Cannon.");
+    for (const t of hit) { let n = W.p; for (let i = 0; i < W.d; i++) n += 1 + rnd(W.s); damage(t, n, sideHit(t, c), c); }
+  } else {
+    const t = S.cats[ti];
+    if (!t || t.side === c.side || !canTarget(c, w, t)) return false;
+    for (let s = 0; s < (W.shots || 1) && !t.ko; s++) {
+      if (!roll2(fireTN(c, w, t))) { log(c.name + "'s " + w.w + " misses " + t.name + "."); continue; }
+      let n = W.p; for (let i = 0; i < W.d; i++) n += 1 + rnd(W.s);
+      if (n > 0) damage(t, n, sideHit(t, c), c); else log(c.name + "'s " + w.w + " hits " + t.name + ".");
+      if (W.fx && !t.ko) { t.st[W.fx] = true; if (W.fx !== "singe") log(t.name + " is " + (W.fx === "tangle" ? "tangled" : "distracted") + "."); }
+    }
+  }
+  w.fired = true; w.cd = W.cd ? W.cd + 1 : 0;
+  return true;
+}
+function dropHex(c, w) { const d = DIRS[(c.f + [0, 1, 3, 5][w.mount]) % 6]; return [c.q + d[0], c.r + d[1]]; }
+function canDrop(c, w) {
+  const [q, r] = dropHex(c, w);
+  return WEAPONS[w.w].drop && ready(c, w) && w.uses > 0 && !blockedHex(q, r) && !catAt(q, r) && !S.terrain[key(q, r)] && !S.fx[key(q, r)];
+}
+function drop(c, wi) {
+  const w = c.weapons[wi];
+  if (S.over != null || !w || !canDrop(c, w)) return false;
+  const [q, r] = dropHex(c, w), type = WEAPONS[w.w].drop;
+  S.fx[key(q, r)] = { type, ttl: 3 };
+  w.uses--; w.fired = true;
+  if (w.uses <= 0) w.dead = true;
+  log(c.name + " leaves " + type + " behind.");
+  return true;
+}
+
+function enter(c, q, r) {
+  c.q = q; c.r = r; c.moved++;
+  const k = key(q, r), fx = S.fx[k];
+  if (S.terrain[k] === "puddle") { c.mp = 0; log(c.name + " steps in a puddle and is appalled."); bodyDamage(c, 1 + rnd(3)); }
+  if (fx && fx.type === "litter") { delete S.fx[k]; c.mp = 0; log(c.name + " skids through the litter."); bodyDamage(c, 1 + rnd(3)); }
+  if (fx && fx.type === "catnip") { c.bliss = true; log(c.name + " finds the catnip and forgets the war."); }
+}
+const pounceTN = (c, t, runup) => 7 - Math.min(4, runup) + (BREEDS[t.breed].agi >= 5 ? 1 : 0);
+function forward(c) {
+  if (S.over != null || c.mp < 1) return false;
+  const d = DIRS[c.f], q = c.q + d[0], r = c.r + d[1];
+  if (blockedHex(q, r)) return false;
+  const t = catAt(q, r);
+  if (t) {
+    if (t.side === c.side || c.runup < 1 || c.pounced || c.noPounce) return false;
+    c.pounced = true; c.mp = 0;
+    if (!roll2(pounceTN(c, t, c.runup))) { log(c.name + " pounces at " + t.name + " and sails past."); c.runup = 0; return true; }
+    log(c.name + " pounces on " + t.name + ".");
+    let n = d6() + c.runup + BREEDS[c.breed].wt;
+    const pq = t.q + d[0], pr = t.r + d[1];
+    const side = sideHit(t, c);
+    if (blockedHex(pq, pr) || catAt(pq, pr)) { n += 2; log(t.name + " is slammed against something solid."); damage(t, n, side, c); }
+    else { damage(t, n, side, c); if (!t.ko) enter(t, pq, pr), t.moved--; }
+    if (!t.ko) { if (d6() > BREEDS[t.breed].agi) { t.st.bowled = true; log(t.name + " is bowled over."); } else log(t.name + " lands on its feet."); }
+    c.runup = 0;
+    return true;
+  }
+  c.mp--; c.runup++;
+  enter(c, q, r);
+  return true;
+}
+function back(c) {
+  if (S.over != null || c.mp < 2) return false;
+  const d = DIRS[(c.f + 3) % 6], q = c.q + d[0], r = c.r + d[1];
+  if (blockedHex(q, r) || catAt(q, r)) return false;
+  c.mp -= 2; c.runup = 0;
+  enter(c, q, r);
+  return true;
+}
+function turn(c, dir) {
+  if (S.over != null) return false;
+  if (c.ft > 0) c.ft--; else if (c.mp >= 1) c.mp--; else return false;
+  c.f = (c.f + dir + 6) % 6; c.runup = 0;
+  return true;
+}
+
+// ================= AI =================
+const avgDmg = W => W.d * (W.s + 1) / 2 + W.p + (W.fx === "tangle" ? 2.5 : W.fx === "distract" ? 1.5 : W.fx === "singe" ? 1 : 0);
+// Expected damage "c" could deal from pose p with its ready weapons.
+function shootValue(c, p) {
+  let total = 0;
+  const pose = { q: p.q, r: p.r, f: p.f };
+  for (const w of c.weapons) {
+    const W = WEAPONS[w.w];
+    if (W.drop || w.dead || w.fired || w.cd > 0) continue;
+    let best = 0, blast = 0;
+    for (const t of S.cats) {
+      if (t.ko || t === c) continue;
+      const d = hexDist(pose, t);
+      if (d < 1 || d > W.r || !inArc(w.mount, relBearing(pose, p.f, t)) || !los(pose, t)) continue;
+      if (W.blast) { blast += (t.side === c.side ? -1.5 : 1) * avgDmg(W); continue; }
+      if (t.side === c.side) continue;
+      const tn = 7 - W.acc + Math.floor(d / 3) + (t.movedLast >= 4 ? 1 : 0) + (c.aimBad ? 1 : 0);
+      const soft = t.armour[sideHit(t, pose)] < 3 ? 1.3 : 1;
+      best = Math.max(best, chance(tn) * avgDmg(W) * (W.shots || 1) * soft);
+    }
+    total += W.blast ? Math.max(0, blast) : best;
+  }
+  return total;
+}
+function dangerAt(c, p) {
+  let total = 0;
+  const pose = { q: p.q, r: p.r, f: p.f };
+  for (const e of enemiesOf(c)) for (const w of e.weapons) {
+    const W = WEAPONS[w.w];
+    if (W.drop || w.dead) continue;
+    const d = hexDist(e, pose);
+    if (d < 1 || d > W.r + 1 || !los(e, pose)) continue;
+    const inA = inArc(w.mount, relBearing(e, e.f, pose));
+    const soft = c.armour[sideHit(pose, e)] < 3 ? 1.4 : 1;
+    total += (inA ? 0.5 : 0.2) * chance(7 - W.acc + Math.floor(d / 3)) * avgDmg(W) * soft;
+  }
+  return total;
+}
+function aiPlan(c) {
+  const hazard = (q, r) => S.terrain[key(q, r)] === "puddle" || !!S.fx[key(q, r)];
+  const best = {}, nodes = [{ q: c.q, r: c.r, f: c.f, mp: c.mp, ft: c.ft, prev: -1, act: null }];
+  best[c.q + "," + c.r + "," + c.f] = c.mp * 10 + c.ft;
+  for (let h = 0; h < nodes.length; h++) {
+    const n = nodes[h];
+    const tryPush = (q, r, f, mp, ft, act) => {
+      const k = q + "," + r + "," + f, v = mp * 10 + ft;
+      if (mp < 0 || (best[k] !== undefined && best[k] >= v)) return;
+      best[k] = v; nodes.push({ q, r, f, mp, ft, prev: h, act });
+    };
+    const d = DIRS[n.f], fq = n.q + d[0], fr = n.r + d[1];
+    if (!blockedHex(fq, fr) && !catAt(fq, fr) && !hazard(fq, fr)) tryPush(fq, fr, n.f, n.mp - 1, n.ft, "F");
+    const bd = DIRS[(n.f + 3) % 6], bq = n.q + bd[0], br = n.r + bd[1];
+    if (!blockedHex(bq, br) && !catAt(bq, br) && !hazard(bq, br)) tryPush(bq, br, n.f, n.mp - 2, n.ft, "B");
+    for (const t of [1, -1]) tryPush(n.q, n.r, (n.f + t + 6) % 6, n.ft > 0 ? n.mp : n.mp - 1, n.ft > 0 ? n.ft - 1 : n.ft, t > 0 ? "R" : "L");
+  }
+  const foes = enemiesOf(c);
+  let bestScore = -1e9, bestNode = 0, bestPounce = 0;
+  nodes.forEach((n, i) => {
+    const near = Math.min(...foes.map(e => hexDist(n, e)));
+    const sv = shootValue(c, n);
+    let score = sv - dangerAt(c, n) - (sv > 0 ? 0.05 : 0.45) * near + Math.random() * 0.3;
+    if (score > bestScore) { bestScore = score; bestNode = i; bestPounce = 0; }
+    if (c.noPounce || c.pounced) return;
+    // Straight run into an enemy from this pose.
+    const d = DIRS[n.f];
+    for (let k = 1; k <= n.mp; k++) {
+      const q = n.q + d[0] * k, r = n.r + d[1] * k;
+      if (blockedHex(q, r)) break;
+      const t = catAt(q, r);
+      if (t) {
+        if (t.side !== c.side && k >= 2 && t !== c) {
+          const stand = { q: q - d[0], r: r - d[1], f: n.f };
+          const pv = chance(pounceTN(c, t, k - 1)) * (3.5 + k - 1 + BREEDS[c.breed].wt + 1.5);
+          const s2 = pv + shootValue(c, stand) - dangerAt(c, stand) + Math.random() * 0.3;
+          if (s2 > bestScore) { bestScore = s2; bestNode = i; bestPounce = k; }
+        }
+        break;
+      }
+      if (hazard(q, r)) break;
+    }
+  });
+  const acts = [];
+  for (let i = bestNode; nodes[i].prev >= 0; i = nodes[i].prev) acts.unshift(nodes[i].act);
+  for (let k = 0; k < bestPounce; k++) acts.push("F");
+  return acts;
+}
+// Fire everything useful from where the cat stands. Returns a list of thunks.
+function aiShots(c) {
+  const out = [];
+  c.weapons.forEach((w, wi) => {
+    const W = WEAPONS[w.w];
+    if (W.drop) { out.push(() => { if (canDrop(c, w) && enemiesOf(c).some(e => hexDist(c, e) <= 3)) drop(c, wi); }); return; }
+    out.push(() => {
+      if (!ready(c, w)) return;
+      if (W.blast) { const hit = S.cats.filter(t => canTarget(c, w, t)); if (hit.filter(t => t.side !== c.side).length > hit.filter(t => t.side === c.side).length) fire(c, wi); return; }
+      let best = -1, bv = 0;
+      S.cats.forEach((t, ti) => {
+        if (t.side === c.side || !canTarget(c, w, t)) return;
+        const v = chance(fireTN(c, w, t)) * avgDmg(W) * (t.armour[sideHit(t, c)] < 3 ? 1.3 : 1) + (t.grit <= 3 ? 1 : 0);
+        if (v > bv) { bv = v; best = ti; }
+      });
+      if (best >= 0) fire(c, wi, best);
+    });
+  });
+  return out;
+}
+const doAct = (c, a) => a === "F" ? forward(c) : a === "B" ? back(c) : turn(c, a === "R" ? 1 : -1);
+function aiTurnSync() {
+  const c = current();
+  for (const a of aiPlan(c)) { if (S.over != null || c.ko) break; doAct(c, a); }
+  if (S.over == null && !c.ko) for (const s of aiShots(c)) s();
+  endTurn();
+}
+function randomTeam(n, used) {
+  const names = CAT_NAMES.filter(x => !used.includes(x)), keys = Object.keys(PRESETS), team = [];
+  for (let i = 0; i < n; i++) { const nm = names.splice(rnd(names.length), 1)[0]; used.push(nm); team.push({ name: nm, design: PRESETS[keys[rnd(keys.length)]] }); }
+  return team;
+}
+
+// ================= Interface =================
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const board = $("board"), ctx = board.getContext("2d");
+  let cfg = { mode: "pva", size: 2, builds: [[], []] }, css = {}, aiTimer = 0, lastTeams = null;
+  const isHuman = side => cfg.mode === "pvp" || (cfg.mode === "pva" && side === 0);
+
+  function readCss() { const cs = getComputedStyle(document.documentElement); for (const k of ["ink", "muted", "a", "b", "accent", "floor", "hex", "box", "water", "nip", "panel"]) css[k] = cs.getPropertyValue("--" + k).trim(); }
+
+  // ----- Setup screen -----
+  function freshBuilds() {
+    const used = [], keys = Object.keys(PRESETS);
+    cfg.builds = [0, 1].map(side => Array.from({ length: cfg.size }, (_, i) => {
+      const name = CAT_NAMES.filter(n => !used.includes(n))[rnd(CAT_NAMES.length - used.length)]; used.push(name);
+      const pk = keys[(i * 2 + side * 3) % keys.length], p = PRESETS[pk];
+      return { name, preset: pk, breed: p.breed, armour: p.armour.slice(), mounts: p.mounts.slice() };
+    }));
+  }
+  function buildHtml(side, i) {
+    const b = cfg.builds[side][i], id = side + "-" + i, br = BREEDS[b.breed];
+    const cost = designCost(b), wt = designWeight(b), ok = designOk(b);
+    const opt = (list, cur) => list.map(x => '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>").join("");
+    return '<div class="build"><div class="f"><label>Name<input type="text" maxlength="18" data-b="' + id + '" data-k="name" value="' + esc(b.name) + '"></label>' +
+      '<label>Design<select data-b="' + id + '" data-k="preset">' + opt(Object.keys(PRESETS).concat(["Custom"]), b.preset) + "</select></label>" +
+      '<label>Breed<select data-b="' + id + '" data-k="breed">' + opt(Object.keys(BREEDS), b.breed) + '</select></label><span class="muted" style="align-self:end;font-size:.8rem">' + br.note + " Moves " + br.mp + ", Grit " + br.grit + ".</span></div>" +
+      '<div class="arm">' + SIDES.map((s, k) => '<label style="font-size:.75rem;color:var(--muted)">' + s + ' armour<input type="number" min="0" max="12" data-b="' + id + '" data-k="a' + k + '" value="' + b.armour[k] + '"></label>').join("") + "</div>" +
+      '<div class="f">' + SIDES.map((s, k) => "<label>" + s + ' weapon<select data-b="' + id + '" data-k="m' + k + '">' + '<option value="">None</option>' + opt(Object.keys(WEAPONS), b.mounts[k]) + "</select></label>").join("") + "</div>" +
+      '<div class="tot' + (ok ? "" : " bad") + '">' + cost + " of " + BUDGET + " treats, weight " + wt + " of " + br.cap + (ok ? "" : ". Over the limit.") + "</div></div>";
+  }
+  function drawSetup() {
+    $("game").hidden = true; $("setup").hidden = false;
+    const teams = [0, 1].map(side => {
+      const head = '<h2 class="' + (side ? "b" : "a") + '">' + (side ? "Blue" : "Red") + " side, " + (isHuman(side) ? "player " + (cfg.mode === "pvp" ? side + 1 : "") : "computer") + "</h2>";
+      const body = isHuman(side) ? cfg.builds[side].map((_, i) => buildHtml(side, i)).join("") : '<p class="muted">The computer picks ' + cfg.size + " ready-made design" + (cfg.size > 1 ? "s" : "") + ".</p>";
+      return '<div class="panel team">' + head + body + "</div>";
+    }).join("");
+    const allOk = [0, 1].every(s => !isHuman(s) || cfg.builds[s].every(designOk));
+    $("setup").innerHTML = '<div class="panel row"><label>Sides<select id="mode"><option value="pva">Player vs AI</option><option value="pvp">Player vs player</option><option value="ava">AI vs AI</option></select></label>' +
+      '<label>Cats per side<select id="size"><option>1</option><option>2</option><option>3</option></select></label>' +
+      '<button type="button" class="go" id="startBtn"' + (allOk ? "" : " disabled") + '>Start the fight</button></div><div class="teams">' + teams + "</div>";
+    $("mode").value = cfg.mode; $("size").value = cfg.size;
+  }
+  $("setup").addEventListener("change", e => {
+    const t = e.target;
+    if (t.id === "mode") { cfg.mode = t.value; drawSetup(); return; }
+    if (t.id === "size") { cfg.size = +t.value; freshBuilds(); drawSetup(); return; }
+    if (!t.dataset.b) return;
+    const [side, i] = t.dataset.b.split("-").map(Number), b = cfg.builds[side][i], k = t.dataset.k;
+    if (k === "name") { b.name = t.value.trim() || "Cat"; return; }
+    if (k === "preset") { b.preset = t.value; const p = PRESETS[t.value]; if (p) { b.breed = p.breed; b.armour = p.armour.slice(); b.mounts = p.mounts.slice(); } }
+    else {
+      b.preset = "Custom";
+      if (k === "breed") b.breed = t.value;
+      else if (k[0] === "a") b.armour[+k[1]] = Math.max(0, Math.min(12, Math.round(+t.value) || 0));
+      else if (k[0] === "m") b.mounts[+k[1]] = t.value || null;
+    }
+    drawSetup();
+  });
+  $("setup").addEventListener("click", e => {
+    if (e.target.id !== "startBtn") return;
+    const used = [];
+    const teams = [0, 1].map(s => isHuman(s) ? cfg.builds[s].map(b => { used.push(b.name); return { name: b.name, design: { breed: b.breed, armour: b.armour.slice(), mounts: b.mounts.slice() } }; }) : null);
+    for (const s of [0, 1]) if (!teams[s]) teams[s] = randomTeam(cfg.size, used);
+    lastTeams = teams;
+    begin();
+  });
+  function begin() {
+    clearTimeout(aiTimer);
+    newMatch(lastTeams[0], lastTeams[1]);
+    $("setup").hidden = true; $("game").hidden = false;
+    render(); pump();
+  }
+
+  // ----- Board -----
+  function drawBoard() {
+    const dpr = window.devicePixelRatio || 1, w = board.clientWidth, h = board.clientHeight;
+    if (board.width !== Math.round(w * dpr) || board.height !== Math.round(h * dpr)) { board.width = Math.round(w * dpr); board.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const size = Math.min(w / (1.5 * COLS + 0.6), h / (Math.sqrt(3) * (ROWS + 0.6)));
+    const ox = (w - size * (1.5 * (COLS - 1) + 2)) / 2 + size, oy = (h - size * Math.sqrt(3) * (ROWS + 0.5)) / 2 + size * Math.sqrt(3) / 2;
+    const px = (q, r) => { const [x, y] = centre(q, r); return [ox + x * size, oy + y * size]; };
+    const hexPath = (x, y, s) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; ctx[i ? "lineTo" : "moveTo"](x + s * Math.cos(a), y + s * Math.sin(a)); } ctx.closePath(); };
+    const cur = S.over == null ? current() : null;
+    for (let col = 0; col < COLS; col++) for (let row = 0; row < ROWS; row++) {
+      const q = col, r = row - Math.floor(col / 2), [x, y] = px(q, r), k = key(q, r), t = S.terrain[k], fx = S.fx[k];
+      hexPath(x, y, size * 0.96);
+      ctx.fillStyle = t === "box" ? css.box : t === "puddle" ? css.water : css.panel;
+      ctx.globalAlpha = t ? 1 : 0.6; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = css.hex; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = css.ink; ctx.font = "600 " + Math.max(9, size * 0.34) + "px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (t === "box") ctx.fillText("BOX", x, y);
+      if (t === "puddle") ctx.fillText("wet", x, y);
+      if (fx) {
+        ctx.fillStyle = fx.type === "catnip" ? css.nip : css.muted; ctx.globalAlpha = 0.55;
+        hexPath(x, y, size * 0.7); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = css.ink; ctx.fillText(fx.type === "catnip" ? "nip" : "litter", x, y);
+      }
+    }
+    if (cur && isHuman(cur.side)) {
+      const d = DIRS[cur.f], [x, y] = px(cur.q + d[0], cur.r + d[1]);
+      if (inBounds(cur.q + d[0], cur.r + d[1])) { hexPath(x, y, size * 0.9); ctx.strokeStyle = css.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    for (const c of S.cats) {
+      if (c.ko) continue;
+      const [x, y] = px(c.q, c.r), col = c.side ? css.b : css.a, ang = (-90 + 60 * c.f) * Math.PI / 180, rad = size * 0.5;
+      if (c === cur) { hexPath(x, y, size * 0.96); ctx.strokeStyle = css.accent; ctx.lineWidth = 3; ctx.stroke(); }
+      // Armour ring: front, right, rear, left.
+      const spans = [[-60, 60], [60, 120], [120, 240], [240, 300]];
+      spans.forEach(([a0, a1], i) => {
+        if (c.armour[i] <= 0) return;
+        ctx.beginPath(); ctx.arc(x, y, rad + size * 0.2, ang + (a0 + 4) * Math.PI / 180, ang + (a1 - 4) * Math.PI / 180);
+        ctx.strokeStyle = css.ink; ctx.globalAlpha = 0.25 + 0.75 * Math.min(1, c.armour[i] / 8); ctx.lineWidth = Math.max(2, size * 0.1); ctx.stroke(); ctx.globalAlpha = 1;
+      });
+      ctx.fillStyle = col;
+      for (const e of [-0.6, 0.6]) {
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(ang + e) * rad * 1.45, y + Math.sin(ang + e) * rad * 1.45);
+        ctx.lineTo(x + Math.cos(ang + e - 0.45) * rad * 0.8, y + Math.sin(ang + e - 0.45) * rad * 0.8);
+        ctx.lineTo(x + Math.cos(ang + e + 0.45) * rad * 0.8, y + Math.sin(ang + e + 0.45) * rad * 0.8);
+        ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+      ctx.strokeStyle = css.ink; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = css.ink; ctx.beginPath(); ctx.arc(x + Math.cos(ang) * rad * 0.7, y + Math.sin(ang) * rad * 0.7, rad * 0.16, 0, 7); ctx.fill();
+      ctx.font = "700 " + Math.max(10, size * 0.36) + "px system-ui,sans-serif";
+      ctx.lineWidth = 3; ctx.strokeStyle = css.floor; ctx.strokeText(c.name, x, y - size * 0.95); ctx.fillText(c.name, x, y - size * 0.95);
+      const bw = size * 1.1, g = c.grit / BREEDS[c.breed].grit;
+      ctx.fillStyle = css.floor; ctx.fillRect(x - bw / 2, y + size * 0.78, bw, 5);
+      ctx.fillStyle = col; ctx.fillRect(x - bw / 2, y + size * 0.78, bw * g, 5);
+      ctx.strokeStyle = css.ink; ctx.lineWidth = 1; ctx.strokeRect(x - bw / 2, y + size * 0.78, bw, 5);
+    }
+  }
+
+  // ----- Panels -----
+  function fireButtons(c) {
+    const out = [];
+    c.weapons.forEach((w, wi) => {
+      const W = WEAPONS[w.w];
+      if (!ready(c, w)) return;
+      if (W.drop) { if (canDrop(c, w)) out.push('<button type="button" class="wide" data-act="drop" data-w="' + wi + '">Drop ' + W.drop + " (" + SIDES[w.mount].toLowerCase() + ") <small>" + w.uses + " left</small></button>"); return; }
+      if (W.blast) { const hit = S.cats.filter(t => canTarget(c, w, t)); if (hit.length) out.push('<button type="button" class="wide" data-act="fire" data-w="' + wi + '">Purr Cannon <small>hits ' + hit.map(t => esc(t.name)).join(", ") + "</small></button>"); return; }
+      S.cats.forEach((t, ti) => {
+        if (t.side === c.side || !canTarget(c, w, t)) return;
+        out.push('<button type="button" class="wide" data-act="fire" data-w="' + wi + '" data-t="' + ti + '">' + w.w + " at " + esc(t.name) + " <small>" + Math.round(chance(fireTN(c, w, t)) * 100) + "%, hits " + SIDES[sideHit(t, c)].toLowerCase() + " armour " + t.armour[sideHit(t, c)] + "</small></button>");
+      });
+    });
+    return out.join("");
+  }
+  function drawPanels() {
+    const sideName = s => s ? "Blue" : "Red";
+    if (S.over != null) {
+      $("active").innerHTML = "<h2>" + (S.over === 2 ? "A draw" : sideName(S.over != null) + " side wins") + '</h2><div class="acts"><button type="button" class="go" data-act="again">Rematch</button><button type="button" data-act="setup">Change cats</button></div>';
+    } else {
+      const c = current(), human = isHuman(c.side), b = BREEDS[c.breed];
+      const d = DIRS[c.f], ahead = catAt(c.q + d[0], c.r + d[1]);
+      const canPounce = ahead && ahead.side !== c.side && c.runup >= 1 && !c.pounced && !c.noPounce && c.mp >= 1;
+      const weapons = c.weapons.map(w => "<span>" + SIDES[w.mount] + ": " + w.w + "</span><span>" + (w.dead ? "gone" : w.fired ? "fired" : w.cd > 0 ? "reloading" : WEAPONS[w.w].uses ? w.uses + " left" : "ready") + "</span>").join("");
+      $("active").innerHTML = '<div class="card ' + (c.side ? "b" : "a") + '"><h2>' + esc(c.name) + '</h2><div class="muted">' + c.breed + ", " + sideName(c.side) + " side, round " + S.round + "</div>" +
+        '<div class="stat"><span>Movement <b>' + c.mp + (c.ft ? " +" + c.ft + " turns" : "") + "</b></span><span>Grit <b>" + c.grit + "/" + b.grit + "</b></span>" +
+        SIDES.map((s, i) => "<span>" + s + " armour <b>" + c.armour[i] + "</b></span>").join("") + '</div><div class="stat" style="grid-template-columns:1fr auto">' + weapons + "</div>" +
+        (c.bliss ? "<div><b>Blissed out on catnip: cannot fire.</b></div>" : "") + "</div>" +
+        (human ? '<div class="acts"><button type="button" data-act="L"' + (c.ft || c.mp ? "" : " disabled") + '>Turn left <small>A</small></button><button type="button" data-act="R"' + (c.ft || c.mp ? "" : " disabled") + ">Turn right <small>D</small></button>" +
+          '<button type="button" data-act="F"' + (c.mp >= 1 ? "" : " disabled") + ">" + (canPounce ? "Pounce! <small>" + Math.round(chance(pounceTN(c, ahead, c.runup)) * 100) + "%</small>" : "Forward <small>W</small>") + '</button><button type="button" data-act="B"' + (c.mp >= 2 ? "" : " disabled") + ">Back up <small>S</small></button>" +
+          fireButtons(c) + '<button type="button" class="go wide" data-act="end">End turn <small style="color:inherit">E</small></button></div>'
+          : '<p class="muted">The computer is thinking.</p>');
+    }
+    $("roster").innerHTML = "<h2>Cats</h2>" + S.cats.map(c => '<div class="' + (c.ko ? "ko" : "") + '"><span><span class="dot ' + (c.side ? "b" : "a") + '"></span>' + esc(c.name) + " <span class=\"muted\">" + c.breed + "</span></span><span>" + (c.ko ? "napping" : "Grit " + c.grit + ", armour " + c.armour.join("/")) + "</span></div>").join("");
+    const lg = $("log"); lg.innerHTML = S.log.slice(-14).map(l => "<li>" + esc(l) + "</li>").join(""); lg.scrollTop = lg.scrollHeight;
+  }
+  function render() { drawBoard(); drawPanels(); }
+
+  // ----- Turn pump: runs computer turns with small pauses -----
+  function pump() {
+    clearTimeout(aiTimer);
+    if (!S || S.over != null) return;
+    const c = current();
+    if (isHuman(c.side)) return;
+    const steps = aiPlan(c).map(a => () => doAct(c, a));
+    const tail = () => aiShots(c);
+    let i = 0, tailed = false;
+    const run = () => {
+      if (S.over != null || c.ko || current() !== c) { render(); pump(); return; }
+      if (i < steps.length) { steps[i++](); render(); aiTimer = setTimeout(run, 170); return; }
+      if (!tailed) { tailed = true; steps.push(...tail()); aiTimer = setTimeout(run, 60); return; }
+      endTurn(); render(); aiTimer = setTimeout(pump, 350);
+    };
+    aiTimer = setTimeout(run, 400);
+  }
+
+  function human(a, wi, ti) {
+    if (!S || S.over != null) return;
+    const c = current();
+    if (!isHuman(c.side)) return;
+    if (a === "F") forward(c); else if (a === "B") back(c); else if (a === "L") turn(c, -1); else if (a === "R") turn(c, 1);
+    else if (a === "fire") fire(c, wi, ti); else if (a === "drop") drop(c, wi);
+    else if (a === "end") endTurn();
+    if (c.ko && S.over == null && current() === c) endTurn();
+    render(); pump();
+  }
+  $("game").addEventListener("click", e => {
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    const a = b.dataset.act;
+    if (a === "again") begin();
+    else if (a === "setup") { clearTimeout(aiTimer); S = null; drawSetup(); }
+    else human(a, +b.dataset.w, b.dataset.t === undefined ? undefined : +b.dataset.t);
+  });
+  const KEYS = { w: "F", ArrowUp: "F", s: "B", ArrowDown: "B", a: "L", ArrowLeft: "L", d: "R", ArrowRight: "R", e: "end", Enter: "end" };
+  window.addEventListener("keydown", e => {
+    if (!S || $("game").hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+    const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!k) return;
+    if (e.key === "Enter" && e.target.tagName === "BUTTON") return;
+    e.preventDefault(); human(k);
+  });
+  window.addEventListener("resize", () => { if (S) drawBoard(); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readCss(); if (S) drawBoard(); });
+
+  $("ref").innerHTML = "<table><tr><th>Weapon</th><th>Treats</th><th>Weight</th><th>Damage</th><th>Range</th><th>Notes</th></tr>" +
+    Object.keys(WEAPONS).map(n => { const W = WEAPONS[n]; return "<tr><td>" + n + "</td><td>" + W.cost + "</td><td>" + W.wt + "</td><td>" + (W.d ? W.d + "d" + W.s + (W.p ? "+" + W.p : "") : "none") + "</td><td>" + (W.r || "drop") + "</td><td>" + W.note + "</td></tr>"; }).join("") + "</table>" +
+    "<table><tr><th>Breed</th><th>Treats</th><th>Movement</th><th>Free turns</th><th>Grit</th><th>Carries</th></tr>" +
+    Object.keys(BREEDS).map(n => { const b = BREEDS[n]; return "<tr><td>" + n + "</td><td>" + b.cost + "</td><td>" + b.mp + "</td><td>" + b.ft + "</td><td>" + b.grit + "</td><td>" + b.cap + "</td></tr>"; }).join("") + "</table>";
+
+  readCss(); freshBuilds(); drawSetup();
+}
+</script>
+</body>
+</html>

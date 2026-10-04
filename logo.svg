@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Combat Cats logo">
+  <rect width="128" height="128" rx="24" fill="#231f33"/>
+  <polygon points="26,30 50,44 30,62" fill="#dc4b32"/>
+  <polygon points="102,30 78,44 98,62" fill="#dc4b32"/>
+  <circle cx="64" cy="70" r="38" fill="#dc4b32"/>
+  <path d="M64 32 A38 38 0 0 1 97 51" fill="none" stroke="#e0a800" stroke-width="7" stroke-linecap="round"/>
+  <path d="M64 32 A38 38 0 0 0 31 51" fill="none" stroke="#e0a800" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="50" cy="66" rx="6" ry="9" fill="#231f33"/>
+  <ellipse cx="78" cy="66" rx="6" ry="9" fill="#231f33"/>
+  <polygon points="64,78 58,72 70,72" fill="#231f33"/>
+  <path d="M64 78 Q56 90 48 84 M64 78 Q72 90 80 84" fill="none" stroke="#231f33" stroke-width="3" stroke-linecap="round"/>
+</svg>
