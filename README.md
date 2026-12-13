@@ -2,6 +2,8 @@
 
 # Combat Cats
 
+**[Play in your browser](https://mitchell-d00.github.io/Combat-Cats/)**
+
 A turn-based arena game in a single HTML file. Give a cat armour and weapons,
 then fight other armed cats across a hex-mapped living room.
 
@@ -12,10 +14,6 @@ from the text of any published game.
 ## Play
 
 Open `index.html` in any browser. There is nothing to install or build.
-
-To put it online, turn on GitHub Pages for this repository (Settings → Pages →
-deploy from the `main` branch, root folder). The game will be served at
-`https://<your-username>.github.io/<repo-name>/`.
 
 ## Building a cat
 
